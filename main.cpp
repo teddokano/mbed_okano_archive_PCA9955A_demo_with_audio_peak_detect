@@ -25,8 +25,8 @@ int main()
     float   peak    = 0;
     int     shift;
 
-    led_driver.set_all_intensity( 0xFF );           //  PWM
-    led_driver.set_all_intensity( 0x10, true ); //  IREF
+    led_driver.set_all_intensity( 0xFF );
+    led_driver.set_all_intensity( 0x40, true );
 
     set_color( 1 );
 

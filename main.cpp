@@ -18,20 +18,34 @@ int     sampling    = 0;
 void    set_color( int v );
 void    led_cntl();
 void    ad_cntl();
-
-
+int     peak_detect( float in );
+void    init_setting( void );
 
 
 int main()
 {
-    float   in;
-    float   coef        = 26.4;
-    float   peak        = 0;
-    float   thresold    = 0.05;
-    int     shift;
+    init_setting();
 
-    led_driver.set_all_intensity( 0xFF );
-    led_driver.set_all_intensity( 0x40, true );
+#if 0
+    led_driver.group_selector( 0x1111, 0x2222, 0x4444, 0x8888 );   //  channel assignment for groups
+    led_driver.gradation_setting( 0 ,0xC0 ,0x7 ,0xC4 ,0xFD );
+    led_driver.gradation_setting( 1 ,0xC0 ,0x7 ,0xC4 ,0xFD );
+    led_driver.gradation_setting( 2 ,0xC0 ,0x7 ,0xC4 ,0xFD );
+    led_driver.gradation_setting( 3 ,0xC0 ,0x7 ,0xC4 ,0xFD );
+
+    led_driver.gradation_start( 0, CONTINUOUS );
+    //wait_ms( 1000 );
+    led_driver.gradation_start( 1, CONTINUOUS );
+    //wait_ms( 1000 );
+    led_driver.gradation_start( 2, CONTINUOUS );
+    //wait_ms( 1000 );
+    led_driver.gradation_start( 3, CONTINUOUS );
+    wait_ms( 10000 );
+    led_driver.gradation_stop();
+    led_driver.group_selector( 0x0000, 0x0000, 0x0000, 0x0000 );   //  all channels are in normal control
+
+    led_driver.set_all_intensity( 0xFF, true );
+#endif
 
     set_color( 1 );
 
@@ -42,39 +56,70 @@ int main()
 
         if ( sampling ) {
             sampling    = 0;
-
-            pin =0;
-            in      = (float)ain;
-
-            if ( 0.06 < in ) {
-                if ( peak < in ) {
-                    if ( thresold < (in - peak) ) {
-                        thresold    = in - peak;
-                        led_change  = 1;
-                    }
-                    peak    = in;
-                }
-            }
-
-            shift  = (int)(coef * peak);
-            leds    = 0x1 << shift;
-            peak    *= 0.99;
-            thresold*= (thresold < 0.07) ? 0.07 : thresold * 0.9;
-            pin =1;
-            aout    = peak;
-
-            if ( shift > 2 ) {
-                //led_change  = 1;
-            }
+            led_change  = peak_detect( (float)ain );
         }
     }
 
 }
 
 
-int peak_detect()
+int peak_detect( float in )
 {
+    static float    coef        = 26.4;
+    static float    peak        = 0;
+    static float    thresold    = 0.05;
+    static int      shift;
+    static int      count       = 0;
+    int             rtn         = 0;
+
+    pin =0;
+    in      = (float)ain;
+
+    if ( 0.06 < in ) {
+        if ( 200 <= count ) {
+            led_maintenance.attach( &led_cntl, 0.02 );
+            init_setting();
+        }
+        count       = 0;
+
+        if ( peak < in ) {
+            if ( thresold < (in - peak) ) {
+                thresold    = in - peak;
+                rtn         = 1;
+            }
+            peak    = in;
+        }
+    } else {
+        if ( 200 == count ) {
+            led_maintenance.attach( NULL, 0.02 );
+
+            init_setting();
+            led_driver.group_selector( 0x1111, 0x2222, 0x4444, 0x8888 );   //  channel assignment for groups
+            led_driver.gradation_setting( 0 ,0xC0 ,0x7 ,0xC4 ,0xFD );
+            led_driver.gradation_setting( 1 ,0xC0 ,0x7 ,0xC4 ,0xFD );
+            led_driver.gradation_setting( 2 ,0xC0 ,0x7 ,0xC4 ,0xFD );
+            led_driver.gradation_setting( 3 ,0xC0 ,0x7 ,0xC4 ,0xFD );
+
+            led_driver.gradation_start( 0, CONTINUOUS );
+
+        } else if ( 300 == count ) {
+            led_driver.gradation_start( 1, CONTINUOUS );
+        } else if ( 400 == count ) {
+            led_driver.gradation_start( 2, CONTINUOUS );
+        } else if ( 500 == count ) {
+            led_driver.gradation_start( 3, CONTINUOUS );
+        }
+        count++;
     }
+
+    shift  = (int)(coef * peak);
+    leds    = 0x1 << shift;
+    peak    *= 0.97;
+    thresold*= (thresold < 0.07) ? 0.07 : thresold * 0.9;
+    pin =1;
+    aout    = peak;
+    return ( rtn );
+}
 
 void ad_cntl()
 {
@@ -102,5 +147,14 @@ void set_color( int v )
 {
     v   = 0x1 << v;
     led_driver  = (v << 12) | (v << 8) | (v << 4) | v;
+}
+
+
+void init_setting( void )
+{
+    led_driver  = 0xFFFF;
+    led_driver.set_all_intensity( 0xFF );
+    led_driver.set_all_intensity( 0x40, true );
+    led_driver.group_selector( 0x0000, 0x0000, 0x0000, 0x0000 );   //  all channels are in normal control
 }
 

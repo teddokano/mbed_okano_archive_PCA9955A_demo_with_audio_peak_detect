@@ -26,29 +26,6 @@ int main()
 {
     init_setting();
 
-#if 0
-    led_driver.group_selector( 0x1111, 0x2222, 0x4444, 0x8888 );   //  channel assignment for groups
-    led_driver.gradation_setting( 0 ,0xC0 ,0x7 ,0xC4 ,0xFD );
-    led_driver.gradation_setting( 1 ,0xC0 ,0x7 ,0xC4 ,0xFD );
-    led_driver.gradation_setting( 2 ,0xC0 ,0x7 ,0xC4 ,0xFD );
-    led_driver.gradation_setting( 3 ,0xC0 ,0x7 ,0xC4 ,0xFD );
-
-    led_driver.gradation_start( 0, CONTINUOUS );
-    //wait_ms( 1000 );
-    led_driver.gradation_start( 1, CONTINUOUS );
-    //wait_ms( 1000 );
-    led_driver.gradation_start( 2, CONTINUOUS );
-    //wait_ms( 1000 );
-    led_driver.gradation_start( 3, CONTINUOUS );
-    wait_ms( 10000 );
-    led_driver.gradation_stop();
-    led_driver.group_selector( 0x0000, 0x0000, 0x0000, 0x0000 );   //  all channels are in normal control
-
-    led_driver.set_all_intensity( 0xFF, true );
-#endif
-
-    set_color( 1 );
-
     led_maintenance.attach( &led_cntl, 0.02 );
     sample_timing.attach( &ad_cntl, 0.01 );
 
@@ -94,20 +71,21 @@ int peak_detect( float in )
             led_maintenance.attach( NULL, 0.02 );
 
             init_setting();
+            led_driver  = 0xEEEE;
+            led_driver.set_all_intensity( (char)0xC7, true );
             led_driver.group_selector( 0x1111, 0x2222, 0x4444, 0x8888 );   //  channel assignment for groups
-            led_driver.gradation_setting( 0 ,0xC0 ,0x7 ,0xC4 ,0xFD );
-            led_driver.gradation_setting( 1 ,0xC0 ,0x7 ,0xC4 ,0xFD );
-            led_driver.gradation_setting( 2 ,0xC0 ,0x7 ,0xC4 ,0xFD );
-            led_driver.gradation_setting( 3 ,0xC0 ,0x7 ,0xC4 ,0xFD );
-
-            led_driver.gradation_start( 0, CONTINUOUS );
+            led_driver.gradation_setting( 0 ,0xC0 ,0x8 ,0xD2 ,0xDE );
+            led_driver.gradation_setting( 1 ,0xC0 ,0x9 ,0xC4 ,0xC7 );
+            led_driver.gradation_setting( 2 ,0xC0 ,0x9 ,0xC4 ,0xC7 );
+            led_driver.gradation_setting( 3 ,0xC0 ,0x9 ,0xC4 ,0xC7 );
+            led_driver.gradation_start( 1, CONTINUOUS );
 
         } else if ( 300 == count ) {
-            led_driver.gradation_start( 1, CONTINUOUS );
-        } else if ( 400 == count ) {
             led_driver.gradation_start( 2, CONTINUOUS );
-        } else if ( 500 == count ) {
+        } else if ( 400 == count ) {
             led_driver.gradation_start( 3, CONTINUOUS );
+        } else if ( 500 == count ) {
+            //led_driver.gradation_start( 3, CONTINUOUS );
         }
         count++;
     }
@@ -118,6 +96,11 @@ int peak_detect( float in )
     thresold*= (thresold < 0.07) ? 0.07 : thresold * 0.9;
     pin =1;
     aout    = peak;
+
+    if ( shift > 2 ) {
+        //led_change  = 1;
+    }
+
     return ( rtn );
 }
 
